@@ -66,5 +66,19 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Nexo finds nearby devices on your Wi-Fi or hotspot and shares files with them directly.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_nexo._tcp</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>The camera is used only to scan a Nexo pairing QR code.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose the photos and videos you want to send.</string>
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 </dict>
 </plist>

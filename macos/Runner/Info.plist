@@ -28,5 +28,13 @@
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>CFBundleDisplayName</key>
+	<string>Nexo</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Nexo finds nearby devices on your Wi-Fi or hotspot and shares files with them directly.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_nexo._tcp</string>
+	</array>
 </dict>
 </plist>
