@@ -2,11 +2,15 @@ name: build
 on:
   push:
     branches: [main, nexo-app]
-  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# A newer push replaces the build still running for the same branch.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   FLUTTER_VERSION: 3.50.4
