@@ -227,11 +227,12 @@ class AppController extends ChangeNotifier {
     preparing = true;
     notifyListeners();
     try {
-      final files = await FilePicker.pickFiles(
+      final result = await FilePicker.pickFiles(
         type: mediaOnly ? FileType.media : FileType.any,
+        allowMultiple: true,
       );
       return [
-        for (final f in files)
+        for (final f in result?.files ?? const <PlatformFile>[])
           if (f.path != null) (path: f.path!, name: f.name),
       ];
     } catch (e) {
@@ -245,7 +246,6 @@ class AppController extends ChangeNotifier {
 
   /// Desktop only: mobile systems do not allow listing arbitrary folders.
   Future<List<PickedItem>> pickFolder() async {
-    // ignore: deprecated_member_use
     final path = await FilePicker.getDirectoryPath();
     if (path == null) return const [];
     return itemsFromPaths([path]);
