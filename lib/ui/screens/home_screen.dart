@@ -137,17 +137,9 @@ class _HomeScreenState extends State<HomeScreen> {
     return DropTarget(
       onDragEntered: (_) => setState(() => _dragging = true),
       onDragExited: (_) => setState(() => _dragging = false),
-      onDrop: (details) async {
+      onDragDone: (details) async {
         setState(() => _dragging = false);
-        final paths = <String>[];
-        for (final item in details.items) {
-          if (item is DropFileItem) {
-            paths.add(item.file.path);
-          } else if (item is DropDirectoryItem) {
-            final path = item.localPath;
-            if (path != null) paths.add(path);
-          }
-        }
+        final paths = [for (final item in details.files) item.path];
         c.setPending(await c.itemsFromPaths(paths));
       },
       child: Stack(
