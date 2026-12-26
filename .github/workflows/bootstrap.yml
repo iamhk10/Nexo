@@ -1,0 +1,26 @@
+name: bootstrap
+on:
+  push:
+    branches: [nexo-app]
+    paths: ['.github/workflows/bootstrap.yml']
+permissions:
+  contents: write
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate platform scaffolding
+        run: |
+          flutter create --org io.github.iamhk10 --project-name nexo --platforms=android,ios,windows,macos,linux .
+          rm -f test/widget_test.dart
+          flutter pub add bonsoir shelf shelf_router dio file_picker desktop_drop path_provider qr_flutter hive_flutter open_filex mobile_scanner mime
+          mkdir -p tool && flutter --version > tool/toolchain.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add Flutter platform scaffolding and dependencies"
+          git push
