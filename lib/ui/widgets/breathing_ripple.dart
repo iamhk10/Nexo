@@ -47,7 +47,7 @@ class _RipplePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
-    final maxRadius = math.max(size.shortestSide * 0.62, 120.0);
+    final maxRadius = math.max(size.shortestSide * 0.5, 120.0);
     for (var i = 0; i < _rings; i++) {
       final t = (animation.value + i / _rings) % 1.0;
       final radius = 44 + (maxRadius - 44) * Curves.easeOutSine.transform(t);

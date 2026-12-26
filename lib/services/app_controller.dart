@@ -183,6 +183,7 @@ class AppController extends ChangeNotifier {
 
   /// Keeps the device list honest and tells peers we are still here.
   Future<void> _beat() async {
+    await _followNetworkChange();
     for (final peer in peers) {
       final alive = await _ping(peer.host, peer.info.port);
       if (alive != null && alive.id == peer.id) {
@@ -193,6 +194,17 @@ class AppController extends ChangeNotifier {
         if (misses >= 2) removePeer(peer.id);
       }
     }
+  }
+
+  /// Re-announces this device after switching Wi-Fi or hotspot.
+  Future<void> _followNetworkChange() async {
+    final current = await localIPv4Addresses();
+    if (listEquals(current, addresses)) return;
+    addresses = current;
+    if (ready && !transfers.hasActive) {
+      mdnsAvailable = await discovery.start(self);
+    }
+    notifyListeners();
   }
 
   /// Connects by address or scanned QR code, for routers that block mDNS.

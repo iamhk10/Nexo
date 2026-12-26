@@ -153,13 +153,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _header(bool wide) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 14, 16, 4),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
                     'Nexo',
                     style: TextStyle(
                       fontSize: 34,
@@ -169,26 +169,26 @@ class _HomeScreenState extends State<HomeScreen> {
                       color: context.ink,
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  _StatusPill(
-                    ready: c.ready,
-                    name: c.deviceName,
-                    onTap: _editDevice,
-                  ),
-                ],
-              ),
+                ),
+                GlassIconButton(
+                  icon: Icons.qr_code_rounded,
+                  label: 'QR pairing',
+                  onTap: () => showQrPairing(context, c),
+                ),
+                const SizedBox(width: 10),
+                GlassIconButton(
+                  icon: Icons.history_rounded,
+                  label: 'Transfer history',
+                  onTap: _openHistory,
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            GlassIconButton(
-              icon: Icons.qr_code_rounded,
-              label: 'QR pairing',
-              onTap: () => showQrPairing(context, c),
-            ),
-            const SizedBox(width: 10),
-            GlassIconButton(
-              icon: Icons.history_rounded,
-              label: 'Transfer history',
-              onTap: _openHistory,
+            const SizedBox(height: 6),
+            // Its own row, so a long device name stays readable.
+            _StatusPill(
+              ready: c.ready,
+              name: c.deviceName,
+              onTap: _editDevice,
             ),
           ],
         ),

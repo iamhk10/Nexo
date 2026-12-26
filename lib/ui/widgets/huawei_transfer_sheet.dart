@@ -88,7 +88,8 @@ class _TransferOverlayState extends State<TransferOverlay> {
         Positioned(
           left: 12,
           right: 12,
-          bottom: 0,
+          // Stays above the keyboard so Accept is never hidden.
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
           child: SafeArea(
             top: false,
             minimum: const EdgeInsets.only(bottom: 12),
@@ -310,7 +311,9 @@ class TransferSheet extends StatelessWidget {
     return Frosted(
       radius: 28,
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-      child: Column(
+      // Scrolls on very short (landscape) screens.
+      child: SingleChildScrollView(
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
@@ -351,6 +354,7 @@ class TransferSheet extends StatelessWidget {
           const SizedBox(height: 18),
           _buttons(context),
         ],
+        ),
       ),
     );
   }
