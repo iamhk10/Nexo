@@ -8,6 +8,7 @@ import 'core/theme/app_theme.dart';
 import 'services/app_controller.dart';
 import 'services/storage_service.dart';
 import 'ui/screens/home_screen.dart';
+import 'ui/screens/onboarding_screen.dart';
 import 'ui/widgets/huawei_transfer_sheet.dart';
 
 Future<void> main() async {
@@ -26,7 +27,8 @@ Future<void> main() async {
   }
   final controller = AppController(storage);
   runApp(NexoApp(controller: controller));
-  unawaited(controller.init());
+  // On first launch sharing starts when onboarding is finished.
+  if (storage.onboarded) unawaited(controller.init());
 }
 
 class NexoApp extends StatefulWidget {
@@ -40,6 +42,7 @@ class NexoApp extends StatefulWidget {
 
 class _NexoAppState extends State<NexoApp> {
   late String _mode = widget.controller.storage.themeMode;
+  late bool _onboarded = widget.controller.storage.onboarded;
 
   @override
   void initState() {
@@ -49,7 +52,13 @@ class _NexoAppState extends State<NexoApp> {
 
   void _onChange() {
     final mode = widget.controller.storage.themeMode;
-    if (mode != _mode) setState(() => _mode = mode);
+    final onboarded = widget.controller.storage.onboarded;
+    if (mode != _mode || onboarded != _onboarded) {
+      setState(() {
+        _mode = mode;
+        _onboarded = onboarded;
+      });
+    }
   }
 
   @override
@@ -69,6 +78,8 @@ class _NexoAppState extends State<NexoApp> {
           controller: widget.controller,
           child: child!,
         ),
-        home: HomeScreen(controller: widget.controller),
+        home: _onboarded
+            ? HomeScreen(controller: widget.controller)
+            : OnboardingScreen(controller: widget.controller),
       );
 }

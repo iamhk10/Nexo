@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/peer_device.dart';
 import '../../services/app_controller.dart';
+import 'avatar.dart';
 import 'breathing_ripple.dart';
 import 'peer_bubble.dart';
 
@@ -48,7 +49,7 @@ class DiscoveryCanvas extends StatelessWidget {
               const Positioned.fill(child: BreathingRipple()),
               if (peers.isEmpty || fits)
                 Center(child: _Me(controller: controller)),
-              if (peers.isEmpty && h >= 260)
+              if (peers.isEmpty && h >= 260 && controller.addresses.isNotEmpty)
                 Positioned(
                   left: 24,
                   right: 24,
@@ -114,7 +115,7 @@ class _Me extends StatelessWidget {
             ),
           ],
         ),
-        child: DeviceBadge(type: controller.deviceType, size: 76),
+        child: NexoAvatar(index: controller.avatar, size: 76),
       );
 }
 

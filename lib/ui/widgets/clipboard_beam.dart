@@ -27,7 +27,7 @@ Future<PeerDevice?> choosePeer(
         children: [
           for (final peer in peers)
             ListTile(
-              leading: DeviceBadge(type: peer.type, size: 40),
+              leading: PeerAvatar(peer: peer, size: 40),
               title: Text(peer.name),
               subtitle: Text(peer.type.label),
               onTap: () => Navigator.pop(context, peer),

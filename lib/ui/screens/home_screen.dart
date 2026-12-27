@@ -5,13 +5,16 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/peer_device.dart';
 import '../../services/app_controller.dart';
+import '../widgets/avatar.dart';
 import '../widgets/clipboard_beam.dart';
 import '../widgets/discovery_canvas.dart';
 import '../widgets/frosted.dart';
 import '../widgets/history_tile.dart';
+import '../widgets/network_card.dart';
 import '../widgets/peer_bubble.dart';
 import '../widgets/qr_pairing_modal.dart';
 import 'history_screen.dart';
+import 'profile_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.controller});
@@ -24,8 +27,22 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   bool _dragging = false;
+  late final AppLifecycleListener _lifecycle;
 
   AppController get c => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    // Re-check Wi-Fi when coming back from system settings.
+    _lifecycle = AppLifecycleListener(onResume: c.checkNetwork);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   Future<void> _onPeerTap(PeerDevice peer) async {
     if (c.pending.isNotEmpty) {
@@ -49,7 +66,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                DeviceBadge(type: peer.type),
+                PeerAvatar(peer: peer),
                 const SizedBox(height: 8),
                 Text(
                   'Send to ${peer.name}',
@@ -73,6 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Icons.content_paste_go_rounded,
                   'Send my clipboard',
                 ),
+                option('hi', Icons.waving_hand_rounded, 'Say hi'),
               ],
             ),
           ),
@@ -80,6 +98,8 @@ class _HomeScreenState extends State<HomeScreen> {
       },
     );
     switch (action) {
+      case 'hi':
+        await c.sayHi(peer);
       case 'media':
         await c.sendItems(peer, await c.pickFiles(mediaOnly: true));
       case 'files':
@@ -96,13 +116,34 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _editDevice() async {
-    final name = await showDialog<String>(
-      context: context,
-      builder: (_) => _DeviceDialog(controller: c),
-    );
-    if (name != null) await c.rename(name);
+  void _openProfile() => Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => ProfileScreen(controller: c),
+        ),
+      );
+
+  Future<void> _sendToAll() async {
+    var items = c.pending;
+    if (items.isEmpty) items = await c.pickFiles();
+    await c.sendToAll(items);
   }
+
+  Widget _everyoneButton() => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: FilledButton.icon(
+          onPressed: _sendToAll,
+          icon: const Icon(Icons.groups_rounded, size: 20),
+          label: Text('Send to everyone (${c.peers.length})'),
+        ),
+      );
+
+  Widget _networkCard() => Padding(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+        child: NetworkCard(controller: c),
+      );
+
+  bool get _offline => c.ready && c.addresses.isEmpty;
 
   void _openHistory() => Navigator.push(
         context,
@@ -158,6 +199,15 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Row(
               children: [
+                Semantics(
+                  button: true,
+                  label: 'My profile',
+                  child: GestureDetector(
+                    onTap: _openProfile,
+                    child: NexoAvatar(index: c.avatar, size: 46),
+                  ),
+                ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     'Nexo',
@@ -188,7 +238,7 @@ class _HomeScreenState extends State<HomeScreen> {
             _StatusPill(
               ready: c.ready,
               name: c.deviceName,
-              onTap: _editDevice,
+              onTap: _openProfile,
             ),
           ],
         ),
@@ -227,7 +277,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _narrow() => Column(
         children: [
           Expanded(child: _canvas()),
+          if (c.peers.length > 1) _everyoneButton(),
           if (c.pending.isNotEmpty) _pendingBar(),
+          if (_offline) _networkCard(),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
             child: ClipboardBeam(controller: c),
@@ -244,6 +296,8 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             children: [
               Expanded(child: _canvas()),
+              if (c.peers.length > 1) _everyoneButton(),
+              if (_offline) _networkCard(),
               if (c.pending.isNotEmpty)
                 _pendingBar()
               else if (!c.deviceType.isMobile)
@@ -344,76 +398,6 @@ class _StatusPill extends StatelessWidget {
             ),
           ],
         ),
-      );
-}
-
-class _DeviceDialog extends StatefulWidget {
-  const _DeviceDialog({required this.controller});
-
-  final AppController controller;
-
-  @override
-  State<_DeviceDialog> createState() => _DeviceDialogState();
-}
-
-class _DeviceDialogState extends State<_DeviceDialog> {
-  late final _name = TextEditingController(text: widget.controller.deviceName);
-  late String _theme = widget.controller.storage.themeMode;
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-        title: const Text('This device'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TextField(
-                controller: _name,
-                maxLength: 40,
-                decoration: const InputDecoration(labelText: 'Device name'),
-                onSubmitted: (value) => Navigator.pop(context, value),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final mode in const ['light', 'dark', 'system'])
-                    ChoiceChip(
-                      label: Text(
-                        '${mode[0].toUpperCase()}${mode.substring(1)}',
-                      ),
-                      selected: _theme == mode,
-                      onSelected: (_) {
-                        setState(() => _theme = mode);
-                        widget.controller.setThemeMode(mode);
-                      },
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => showLicensePage(
-              context: context,
-              applicationName: 'Nexo',
-              applicationVersion: '1.0.0',
-            ),
-            child: const Text('Licenses'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, _name.text),
-            child: const Text('Save'),
-          ),
-        ],
       );
 }
 

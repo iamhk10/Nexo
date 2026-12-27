@@ -41,6 +41,7 @@ class DeviceInfo {
     required this.name,
     required this.type,
     required this.port,
+    this.avatar,
   });
 
   final String id;
@@ -48,11 +49,15 @@ class DeviceInfo {
   final DeviceType type;
   final int port;
 
+  /// Chosen avatar; null for peers running an older version.
+  final int? avatar;
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'deviceName': name,
         'deviceType': type.name,
         'port': port,
+        if (avatar != null) 'avatar': avatar,
       };
 
   /// Returns null when [json] is not a valid device description.
@@ -65,11 +70,13 @@ class DeviceInfo {
     if (name is! String || name.trim().isEmpty) return null;
     if (port == null || port < 1 || port > 65535) return null;
     final trimmed = name.trim();
+    final avatar = int.tryParse('${json['avatar']}');
     return DeviceInfo(
       id: id,
       name: trimmed.length > 40 ? trimmed.substring(0, 40) : trimmed,
       type: DeviceType.parse(json['deviceType']),
       port: port,
+      avatar: avatar != null && avatar >= 0 && avatar < 1000 ? avatar : null,
     );
   }
 }
@@ -84,6 +91,7 @@ class PeerDevice {
   String get id => info.id;
   String get name => info.name;
   DeviceType get type => info.type;
+  int? get avatar => info.avatar;
 
   Uri uri(String path, [Map<String, String>? query]) => Uri(
         scheme: 'http',

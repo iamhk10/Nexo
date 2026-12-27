@@ -6,6 +6,7 @@ Wi-Fi or a mobile hotspot. No account, no internet, no server.
 Android · iOS · Windows · macOS · Linux — built with Flutter.
 
 ## How to use
+0. On first launch pick an avatar and name and read the short guide.
 1. Put both devices on the same Wi-Fi network or hotspot and open Nexo on both.
 2. Tap a device bubble, then choose what to send. The other device taps **Accept**.
 3. Files land in `Download/Nexo` (on iPhone: Files app → On My iPhone → Nexo).

@@ -43,6 +43,12 @@ class StorageService {
   String? get deviceName => _get<String>('deviceName');
   Future<void> setDeviceName(String name) => _put('deviceName', name);
 
+  int? get avatar => _get<int>('avatar');
+  Future<void> setAvatar(int index) => _put('avatar', index);
+
+  bool get onboarded => _get<bool>('onboarded') ?? false;
+  Future<void> setOnboarded() => _put('onboarded', true);
+
   String get themeMode => _get<String>('themeMode') ?? 'light';
   Future<void> setThemeMode(String mode) => _put('themeMode', mode);
 

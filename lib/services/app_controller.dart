@@ -7,10 +7,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:mime/mime.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/platform/native_bridge.dart';
 import '../core/utils/file_utils.dart';
 import '../core/utils/network_utils.dart';
+import '../models/avatars.dart';
 import '../models/peer_device.dart';
 import '../models/transfer_task.dart';
 import 'discovery_service.dart';
@@ -68,6 +70,7 @@ class AppController extends ChangeNotifier {
   final Map<String, int> _misses = {};
   Timer? _heartbeat;
   bool _keepingScreenOn = false;
+  final Map<String, TransferStatus> _seenStatus = {};
 
   List<String> addresses = const [];
   List<PickedItem> pending = const [];
@@ -86,7 +89,52 @@ class AppController extends ChangeNotifier {
         name: deviceName,
         type: deviceType,
         port: server.port,
+        avatar: avatar,
       );
+
+  /// Until one is chosen, a stable pick based on the device ID.
+  int get avatar =>
+      storage.avatar ??
+      storage.deviceId.codeUnits.fold<int>(0, (a, b) => a + b) %
+          kAvatarNames.length;
+
+  Future<void> saveProfile(String name, int avatar) async {
+    final clean = name.trim();
+    if (clean.isNotEmpty) {
+      await storage.setDeviceName(
+        clean.length > 40 ? clean.substring(0, 40) : clean,
+      );
+    }
+    await storage.setAvatar(avatar);
+    notifyListeners();
+    // Tell nearby devices straight away.
+    if (ready) {
+      mdnsAvailable = await discovery.start(self);
+      for (final peer in peers) {
+        unawaited(_ping(peer.host, peer.info.port));
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<void> finishOnboarding() async {
+    await storage.setOnboarded();
+    notifyListeners();
+    await init();
+  }
+
+  Future<void> openUrl(String url) async {
+    final uri = Uri.tryParse(url.trim());
+    var opened = false;
+    if (uri != null && (uri.isScheme('http') || uri.isScheme('https'))) {
+      try {
+        opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } catch (e) {
+        debugPrint('Link failed: $e');
+      }
+    }
+    if (!opened) showNotice('Could not open the link');
+  }
 
   Future<void> init() async {
     try {
@@ -125,7 +173,21 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// A buzz for a new request and for a finished transfer.
+  void _haptics() {
+    for (final task in transfers.tasks) {
+      if (_seenStatus[task.offerId] == task.status) continue;
+      _seenStatus[task.offerId] = task.status;
+      if (task.isIncoming && task.status == TransferStatus.pending) {
+        unawaited(HapticFeedback.heavyImpact());
+      } else if (task.status == TransferStatus.completed) {
+        unawaited(HapticFeedback.mediumImpact());
+      }
+    }
+  }
+
   void _transfersChanged() {
+    _haptics();
     final active = transfers.hasActive;
     if (active != _keepingScreenOn) {
       _keepingScreenOn = active;
@@ -183,7 +245,7 @@ class AppController extends ChangeNotifier {
 
   /// Keeps the device list honest and tells peers we are still here.
   Future<void> _beat() async {
-    await _followNetworkChange();
+    await checkNetwork();
     for (final peer in peers) {
       final alive = await _ping(peer.host, peer.info.port);
       if (alive != null && alive.id == peer.id) {
@@ -197,7 +259,7 @@ class AppController extends ChangeNotifier {
   }
 
   /// Re-announces this device after switching Wi-Fi or hotspot.
-  Future<void> _followNetworkChange() async {
+  Future<void> checkNetwork() async {
     final current = await localIPv4Addresses();
     if (listEquals(current, addresses)) return;
     addresses = current;
@@ -215,17 +277,6 @@ class AppController extends ChangeNotifier {
     if (peer == null || peer.id == storage.deviceId) return false;
     addPeer(peer);
     return true;
-  }
-
-  Future<void> rename(String name) async {
-    final clean = name.trim();
-    if (clean.isEmpty || clean == deviceName) return;
-    await storage.setDeviceName(
-      clean.length > 40 ? clean.substring(0, 40) : clean,
-    );
-    notifyListeners();
-    if (ready) mdnsAvailable = await discovery.start(self);
-    notifyListeners();
   }
 
   Future<void> setThemeMode(String mode) async {
@@ -356,6 +407,16 @@ class AppController extends ChangeNotifier {
     } catch (_) {
       showNotice('Could not reach ${peer.name}');
       return false;
+    }
+  }
+
+  Future<void> sayHi(PeerDevice peer) =>
+      sendText(peer, '👋 Hi from $deviceName!');
+
+  /// Offers the same files to every nearby device.
+  Future<void> sendToAll(List<PickedItem> items) async {
+    for (final peer in peers) {
+      await sendItems(peer, items);
     }
   }
 
