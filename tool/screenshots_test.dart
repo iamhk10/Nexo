@@ -199,7 +199,7 @@ void main() {
       3,
       () => _controller(DeviceType.android),
       then: (_) async {
-        await tester.tap(find.bySemanticsLabel('My profile'));
+        await tester.tap(find.byKey(const ValueKey('my-profile')));
         await tester.pump();
       },
     );
@@ -213,7 +213,7 @@ void main() {
       3,
       () => _controller(DeviceType.android),
       then: (_) async {
-        await tester.tap(find.bySemanticsLabel('My profile'));
+        await tester.tap(find.byKey(const ValueKey('my-profile')));
         await tester.pump(const Duration(seconds: 1));
         await tester.scrollUntilVisible(find.text('About Nexo'), 200,
             scrollable: find.byType(Scrollable).last);

@@ -200,6 +200,8 @@ class _HomeScreenState extends State<HomeScreen> {
             Row(
               children: [
                 Semantics(
+                  key: const ValueKey('my-profile'),
+                  container: true,
                   button: true,
                   label: 'My profile',
                   child: GestureDetector(
