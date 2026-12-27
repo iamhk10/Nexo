@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.OpenableColumns
+import android.provider.Settings
 import android.view.WindowManager
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
@@ -81,8 +82,34 @@ class MainActivity : FlutterActivity() {
                     }
                     result.success(null)
                 }
+                // Apps may not switch these on themselves, only open the screen.
+                "openWifi" -> {
+                    openSettings(
+                        if (Build.VERSION.SDK_INT >= 29) Settings.Panel.ACTION_WIFI
+                        else Settings.ACTION_WIFI_SETTINGS,
+                        Settings.ACTION_WIFI_SETTINGS,
+                    )
+                    result.success(null)
+                }
+                "openHotspot" -> {
+                    openSettings("android.settings.TETHER_SETTINGS", Settings.ACTION_WIRELESS_SETTINGS)
+                    result.success(null)
+                }
                 "openFile" -> result.success(openFile(call.arguments as String))
                 else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun openSettings(vararg actions: String) {
+        for (action in actions) {
+            try {
+                startActivity(Intent(action))
+                return
+            } catch (e: ActivityNotFoundException) {
+                // Try the next screen.
+            } catch (e: SecurityException) {
+                // Some phones lock this screen.
             }
         }
     }

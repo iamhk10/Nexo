@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../models/peer_device.dart';
+import 'avatar.dart';
 import 'frosted.dart';
 
 IconData deviceIcon(DeviceType type) => switch (type) {
@@ -44,6 +45,34 @@ class DeviceBadge extends StatelessWidget {
         ),
         child: Icon(deviceIcon(type), color: Colors.white, size: size * 0.48),
       );
+}
+
+/// A peer's avatar with its system as a small corner badge.
+class PeerAvatar extends StatelessWidget {
+  const PeerAvatar({super.key, required this.peer, this.size = 52});
+
+  final PeerDevice peer;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final avatar = peer.avatar;
+    if (avatar == null) return DeviceBadge(type: peer.type, size: size);
+    return SizedBox.square(
+      dimension: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          NexoAvatar(index: avatar, size: size),
+          Positioned(
+            right: -4,
+            bottom: -4,
+            child: DeviceBadge(type: peer.type, size: size * 0.42),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// A nearby device floating around the ripple. Bounces when pressed.
@@ -108,7 +137,7 @@ class _PeerBubbleState extends State<PeerBubble>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                DeviceBadge(type: widget.peer.type),
+                PeerAvatar(peer: widget.peer),
                 const SizedBox(height: 8),
                 Text(
                   widget.peer.name,

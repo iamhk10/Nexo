@@ -54,6 +54,16 @@ class NativeBridge {
     await _channel.invokeMethod<void>('keepScreenOn', on);
   }
 
+  static Future<void> openWifiSettings() async {
+    if (!Platform.isAndroid) return;
+    await _channel.invokeMethod<void>('openWifi');
+  }
+
+  static Future<void> openHotspotSettings() async {
+    if (!Platform.isAndroid) return;
+    await _channel.invokeMethod<void>('openHotspot');
+  }
+
   /// Returns false when no app can open the file.
   static Future<bool> openFile(String path) async {
     if (Platform.isAndroid) {

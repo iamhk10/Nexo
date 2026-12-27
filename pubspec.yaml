@@ -2,7 +2,7 @@ name: nexo
 description: "Nexo - serverless peer-to-peer file and clipboard sharing over your local network."
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ^3.14.4
@@ -21,6 +21,7 @@ dependencies:
   path_provider: ^2.1.7
   qr_flutter: ^4.1.0
   hive_flutter: ^1.1.0
+  url_launcher: ^6.3.0
   open_filex: ^5.0.0
   mobile_scanner: ^7.5.1
   mime: ^2.1.0
@@ -35,6 +36,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/fonts/OFL.txt
+    - store/icon_512.png
   fonts:
     - family: PlusJakartaSans
       fonts:

@@ -8,6 +8,7 @@ import '../../core/utils/file_utils.dart';
 import '../../models/transfer_task.dart';
 import '../../services/app_controller.dart';
 import 'frosted.dart';
+import 'peer_bubble.dart';
 
 /// Sits above every screen: transfer sheet, beamed text banner and notices.
 class TransferOverlay extends StatefulWidget {
@@ -212,6 +213,12 @@ class _TextBanner extends StatelessWidget {
                   onPressed: controller.dismissText,
                   child: const Text('Dismiss'),
                 ),
+                if (RegExp(r'^https?://\S+$', caseSensitive: false)
+                    .hasMatch(text.text.trim()))
+                  TextButton(
+                    onPressed: () => controller.openUrl(text.text),
+                    child: const Text('Open link'),
+                  ),
                 const SizedBox(width: 8),
                 FilledButton.icon(
                   onPressed: controller.copyBeamed,
@@ -316,6 +323,10 @@ class TransferSheet extends StatelessWidget {
         child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (asking) ...[
+            PeerAvatar(peer: task.peer, size: 56),
+            const SizedBox(height: 10),
+          ],
           Text(
             _title,
             textAlign: TextAlign.center,

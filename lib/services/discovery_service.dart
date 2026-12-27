@@ -36,6 +36,7 @@ class DiscoveryService {
             'deviceName': self.name,
             'deviceType': self.type.name,
             'port': '${self.port}',
+            if (self.avatar != null) 'avatar': '${self.avatar}',
             'ip': addresses.take(3).join(','),
           },
         ),

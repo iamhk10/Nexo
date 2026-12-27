@@ -1,14 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../models/transfer_task.dart';
 import '../../services/app_controller.dart';
 import '../widgets/frosted.dart';
 import '../widgets/history_tile.dart';
 
-class HistoryScreen extends StatelessWidget {
+class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key, required this.controller});
 
   final AppController controller;
+
+  @override
+  State<HistoryScreen> createState() => _HistoryScreenState();
+}
+
+class _HistoryScreenState extends State<HistoryScreen> {
+  /// Null shows everything.
+  TransferDirection? _filter;
+
+  AppController get controller => widget.controller;
 
   Future<void> _confirmClear(BuildContext context) async {
     final yes = await showDialog<bool>(
@@ -41,7 +52,10 @@ class HistoryScreen extends StatelessWidget {
                 child: ListenableBuilder(
                   listenable: controller,
                   builder: (context, _) {
-                    final history = controller.storage.history;
+                    final history = [
+                      for (final e in controller.storage.history)
+                        if (_filter == null || e.direction == _filter) e,
+                    ];
                     return Column(
                       children: [
                         Padding(
@@ -73,6 +87,23 @@ class HistoryScreen extends StatelessWidget {
                             ],
                           ),
                         ),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            for (final (value, label) in const [
+                              (null, 'All'),
+                              (TransferDirection.send, 'Sent'),
+                              (TransferDirection.receive, 'Received'),
+                            ])
+                              ChoiceChip(
+                                label: Text(label),
+                                selected: _filter == value,
+                                onSelected: (_) =>
+                                    setState(() => _filter = value),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
                         Expanded(
                           child: history.isEmpty
                               ? Center(

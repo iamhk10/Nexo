@@ -23,14 +23,29 @@ Future<void> _loadFont(String family, List<String> files) async {
 }
 
 PeerDevice _peer(String id, String name, DeviceType type) => PeerDevice(
-      info: DeviceInfo(id: id, name: name, type: type, port: 53317),
+      info: DeviceInfo(
+        id: id,
+        name: name,
+        type: type,
+        port: 53317,
+        avatar: const {'a': 3, 'b': 0, 'c': 4}[id],
+      ),
       host: '192.168.1.20',
     );
 
-Future<AppController> _controller(DeviceType type, {String? theme}) async {
+Future<AppController> _controller(
+  DeviceType type, {
+  String? theme,
+  bool firstRun = false,
+}) async {
   final storage = StorageService();
   if (theme != null) await storage.setThemeMode(theme);
-  final controller = AppController(storage, deviceType: type)..ready = true;
+  if (!firstRun) await storage.setOnboarded();
+  await storage.setAvatar(1);
+  await storage.setDeviceName('Turbo Fox');
+  final controller = AppController(storage, deviceType: type)
+    ..ready = true
+    ..addresses = const ['192.168.1.10'];
   controller
     ..addPeer(_peer('a', 'Office Laptop', DeviceType.windows))
     ..addPeer(_peer('b', 'Pixel', DeviceType.android))
@@ -57,6 +72,10 @@ Future<AppController> _controller(DeviceType type, {String? theme}) async {
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
+    const symbols = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf';
+    if (File(symbols).existsSync()) {
+      await _loadFont('NexoSymbols', [symbols]);
+    }
     await _loadFont('PlusJakartaSans', [
       for (final w in ['Regular', 'SemiBold', 'Bold', 'ExtraBold'])
         'assets/fonts/PlusJakartaSans-$w.ttf',
@@ -169,6 +188,59 @@ void main() {
         c.transfers.notifyListeners();
       },
     );
+  });
+
+  testWidgets('onboarding', (tester) async {
+    await shoot(tester, '6_welcome', phone, 3,
+        () => _controller(DeviceType.android, firstRun: true));
+  });
+
+  testWidgets('profile', (tester) async {
+    await shoot(
+      tester,
+      '7_profile',
+      phone,
+      3,
+      () => _controller(DeviceType.android),
+      then: (_) async {
+        await tester.tap(find.byKey(const ValueKey('my-profile')));
+        await tester.pump();
+      },
+    );
+  });
+
+  testWidgets('about', (tester) async {
+    await shoot(
+      tester,
+      '8_about',
+      phone,
+      3,
+      () => _controller(DeviceType.android),
+      then: (_) async {
+        await tester.tap(find.byKey(const ValueKey('my-profile')));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.scrollUntilVisible(find.text('About Nexo'), 200,
+            scrollable: find.byType(Scrollable).last);
+        await tester.tap(find.text('About Nexo'));
+        await tester.pump();
+        await tester.runAsync(() => precacheImage(
+              const AssetImage('store/icon_512.png'),
+              tester.element(find.byType(NexoApp)),
+            ));
+      },
+    );
+  });
+
+  testWidgets('offline', (tester) async {
+    await shoot(tester, '9_offline', phone, 3, () async {
+      final c = await _controller(DeviceType.android);
+      c
+        ..addresses = const []
+        ..removePeer('a')
+        ..removePeer('b')
+        ..removePeer('c');
+      return c;
+    });
   });
 
   testWidgets('desktop', (tester) async {

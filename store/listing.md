@@ -13,7 +13,10 @@ Send files and clipboard text to nearby devices. No internet, no login.
 Nexo moves files between your phone and computer directly, over the same Wi-Fi
 network or a mobile hotspot.
 
+- Pick a fun avatar and name
+- Easy first-time guide
 - Find nearby devices automatically, or pair with a QR code
+- Send to everyone nearby at once
 - Send photos, videos, documents and large files; folders from desktop
 - The receiver accepts or declines every request
 - Live speed and time remaining
