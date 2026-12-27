@@ -6,6 +6,10 @@ import '../../services/app_controller.dart';
 import '../widgets/frosted.dart';
 import '../widgets/page_frame.dart';
 
+/// Extra family for the Greek and Cyrillic letters in the developer name. The
+/// system fonts cover them on devices; screenshot tests register one.
+const _symbols = ['NexoSymbols'];
+
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key, required this.controller});
 
@@ -82,6 +86,7 @@ class AboutScreen extends StatelessWidget {
                       style: title.copyWith(
                         fontSize: 22,
                         color: NexoColors.blue,
+                        fontFamilyFallback: _symbols,
                       ),
                     ),
                   ],
@@ -110,7 +115,10 @@ class AboutScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 20),
-        Text('More apps by ${AppInfo.developer}', style: title),
+        Text(
+          'More apps by ${AppInfo.developer}',
+          style: title.copyWith(fontFamilyFallback: _symbols),
+        ),
         const SizedBox(height: 8),
         for (final app in AppInfo.moreApps)
           Padding(

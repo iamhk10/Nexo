@@ -72,6 +72,10 @@ Future<AppController> _controller(
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
+    const symbols = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf';
+    if (File(symbols).existsSync()) {
+      await _loadFont('NexoSymbols', [symbols]);
+    }
     await _loadFont('PlusJakartaSans', [
       for (final w in ['Regular', 'SemiBold', 'Bold', 'ExtraBold'])
         'assets/fonts/PlusJakartaSans-$w.ttf',
